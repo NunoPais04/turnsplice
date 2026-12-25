@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Turnsplice · Section viewer</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--ink:#f3f5ef;--quiet:#adbdb8;--rule:#36443f;--a:#ffae7a;--b:#76ffe0;--d:#e8c178;font:15px/1.5 system-ui,sans-serif;background:#101613;color:var(--ink)}body{max-width:1120px;padding:24px 40px 30px;margin:auto}
+header,.span,nav,summary,.legend,.meter{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--rule);padding-bottom:18px}h1{font:normal 33px/1.1 Georgia,serif;letter-spacing:-1px;margin:0}h1 svg{color:var(--b);margin-right:9px;vertical-align:-2px}
+code,.label,output,.badge{font:13px/1.45 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}code,.quiet,small,footer{color:var(--quiet)}.label{letter-spacing:.11em;font-size:12px;text-transform:uppercase}.badge{background:#203f36;color:var(--b);border-radius:4px;padding:6px 12px}.stop .badge{background:#432e1f;color:var(--a)}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0 22px;gap:12px}.meter{display:block;border-right:1px solid var(--rule)}.meter:last-child{border:0}.meter b{font:normal 28px/1.35 ui-monospace,Consolas,monospace;display:block}.meters .meter:nth-child(1) b{color:var(--a)}.meters .meter:nth-child(2) b{color:var(--b)}.meter span{font-size:13px;color:var(--quiet)}
+nav{padding:10px 0 14px;justify-content:start}button,select{font:inherit;background:#1f2c27;border:1px solid #485e56;border-radius:4px;color:var(--ink);height:36px;padding:0 12px;cursor:pointer}button:disabled{opacity:.34;cursor:default}input{accent-color:var(--b)}input[type=range]{width:100%;min-width:40px;height:24px}input[type=checkbox]{width:17px;height:17px;vertical-align:middle}output{color:var(--ink)}
+:focus-visible{outline:2px solid var(--b);outline-offset:3px}nav label{display:flex;align-items:center;flex:1;gap:9px}#colOut{min-width:63px;font-size:15px;text-align:right}#why{display:none}.stop #why{display:block;color:#ffddbb;border-left:3px solid var(--a);font-size:14px;padding:4px 12px;margin:0 0 14px}
+.figures{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{background:#151d19;border:1px solid var(--rule);border-radius:7px;overflow:hidden;margin:0}figcaption{padding:10px 11px;height:54px}.legend{gap:7px;justify-content:start}.legend:before{content:'';width:19px;border-top:3px solid currentColor}.original{color:var(--a)}.revised{color:var(--b)}canvas{display:block;width:100%;aspect-ratio:1.55;background:#000;cursor:crosshair;touch-action:pan-y}figcaption select{max-width:100%;height:34px;font-size:14px;padding:2px 6px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:11px 1px}.key{display:flex;gap:15px;align-items:center;flex-wrap:wrap}.key label{font-size:13px}.ref{color:var(--d)}
+#position{display:block;border-top:1px solid var(--rule);padding:11px 0 8px;white-space:normal;overflow-wrap:anywhere}details{margin-top:11px;border-block:1px solid var(--rule);padding:9px 0;color:var(--quiet);font-size:14px}summary{cursor:pointer;color:var(--ink)}small,footer{font-size:12px}summary:after{content:'+'}details[open] summary:after{content:'−'}footer{margin-top:13px}
+@media(max-width:720px){body{padding:16px}h1{font-size:29px}header{gap:6px}.meters{grid-template-columns:1fr 1fr}.meters .meter:nth-child(2){border:0}.meter b{font-size:23px}.figures{grid-template-columns:1fr;gap:9px}.span{gap:6px}.badge{font-size:11px;padding:5px 8px}#phase{display:none}nav,.row{gap:7px}nav label{gap:3px}nav button{padding:0 9px}.label{letter-spacing:.02em}.headnote{display:none}code,output{font-size:12px}}
+#coverage{display:flex;align-items:center;gap:14px;min-height:32px;font-size:12px;flex-wrap:wrap}
+#ribbon{display:flex;gap:1px;flex:1;min-width:145px}#ribbon>i{height:11px;flex:1;background:#76ffe0}
+#ribbon>i.thin{background:#ffbc83}#ribbon>i.current{outline:2px solid white;outline-offset:1px}
+#counts{font-family:ui-monospace,monospace}
+canvas.slice{aspect-ratio:168/104;cursor:default}canvas.map{aspect-ratio:2.4;cursor:default}
+#more figcaption{font-size:14px}#more .legend{min-width:0}#more code{flex-shrink:0}#more summary{padding-bottom:4px}
+</style>
+<body>
+<header><h1><svg aria-hidden="true" width="32" height="25" viewBox="0 0 32 25" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M2 5Q8 1 15 8T30 11M2 13Q9 9 15 16T30 19"/><path d="M2 20Q10 15 14 22M19 3Q24 9 30 4" stroke="#ffae7a"/></svg>Turnsplice</h1><span class="headnote label quiet">Sheet continuity · private review</span><strong id="badge" class="badge"></strong></header>
+<div id="why"></div>
+<div class="meters">
+ <div class="meter"><span>Weak support · input</span><b id="raw"></b></div>
+ <div class="meter"><span>Weak support · splice</span><b id="fit"></b></div>
+ <div class="meter"><span>Profile votes for splice</span><b id="votes"></b></div>
+ <div class="meter"><span>Longest weak run</span><b id="run"></b></div>
+</div>
+<nav aria-label="Traverse mesh columns">
+ <button id="prev" aria-label="Previous column">←</button>
+ <label><span class="label">Column</span><input id="col" type="range" min="0" step="1" aria-label="Mesh column"><output id="colOut" for="col"></output></label>
+ <button id="next" aria-label="Next column">→</button><code id="phase"></code>
+</nav>
+<div class="figures">
+ <figure><figcaption class="span"><span class="legend original">Original grid</span><code>Offset 0</code></figcaption><canvas width="930" height="600" id="a" aria-label="Tomography along the original mesh"></canvas></figure>
+ <figure><figcaption class="span"><span class="legend revised">Trace</span><select id="path" aria-label="Comparison trace"><option value="splice">Candidate splice</option><option value="same">Same-edge refit</option><option value="linear">Linear bridge</option></select></figcaption><canvas width="930" height="600" id="b" aria-label="Tomography along the fitted mesh"></canvas></figure>
+</div>
+<div class="row"><label for="row" class="label">Row</label><input id="row" type="range" min="0" step="1"><output id="rowOut" for="row"></output></div>
+<div id="coverage"><span id="who"></span><span id="ribbon" aria-label="Reference coverage by row"></span><span id="counts"></span></div>
+<div class="key"><label><input id="show" type="checkbox" checked> Show traces</label><label class="ref"><input type="checkbox" id="donor"> Donor intersections</label><span class="quiet" id="depth"></span></div>
+<output id="position" aria-live="polite"></output>
+<details id="more"><summary>Compare native XY slices &amp; contact sheets</summary>
+<div class="row"><label for="slice" class="label">Slice</label><input id="slice" type="range" min="0" step="1"><output id="sliceOut" for="slice"></output></div>
+<div class="figures">
+ <figure><figcaption class="span"><span class="legend original">Original · XY</span><code>+Y down</code></figcaption><canvas width="840" height="520" class="slice" id="xyA" aria-label="Original mesh intersecting an XY slice"></canvas></figure>
+ <figure><figcaption class="span"><span class="legend revised" id="comp">Alternative · XY</span><code>+X right</code></figcaption><canvas width="840" height="520" class="slice" id="xyB" aria-label="Fitted mesh intersecting the same XY slice"></canvas></figure>
+</div>
+<p>Orange and green show the intersections of the two triangular grids with one native XY plane. The white bar is 20 voxels long. The slider follows the guide at the middle column. Cropping or a fold can hide parts of a contour. Change the comparison above or hide the traces to inspect the scan.</p>
+<div class="row"><label for="layer" class="label">Depth</label><input id="layer" type="range" min="-6" max="6" step="1" value="0"><output id="layerOut" for="layer"></output></div>
+<div class="figures">
+ <figure><figcaption class="span"><span class="original">Original surface</span><code>UV sample</code></figcaption><canvas width="720" height="300" id="mapA" class="map" aria-label="Intensity on the original sheet"></canvas></figure>
+ <figure><figcaption class="span"><span class="revised" id="mapTitle">Comparison surface</span><code>UV sample</code></figcaption><canvas width="720" height="300" id="mapB" class="map" aria-label="Intensity on the alternative sheet"></canvas></figure>
+</div>
+<p>These contact sheets show scan intensity sampled across the two grids. Rows increase to the right in a forward run, columns down. Depth is an added integer offset along the fixed axis, with rounding to the nearest cached sample. These are inspection views, with no attempt to detect ink.</p></details>
+<details><summary>How to read these sections</summary>
+<p>Both panels use the same local CT samples. Rows run from left to right. The vertical coordinate is depth from the original mesh along one fixed axis, positive upward. These are parameter-space views. Shapes and aspect ratios are not physical measurements. Hatched samples lie outside the cached scan.</p>
+<p>The orange line follows the original. The green line switches between the available routes. Where every ray meets the destination reference once, it also offers the projected reference. Gold dashes mark the donor only where its intersection is unambiguous. Move the pointer across either panel or use the row and column sliders. CT values at the cursor are rounded samples from the display. The summary uses off-grid probes from the numerical report and stays fixed when changing traces.</p>
+<p>The strip counts candidate points close to the destination reference turn across every other column. Each segment covers a sampled row. Orange means fewer than half the points matched. The reference is another reconstruction of this scroll and can itself contain errors. The strip stays fixed when changing traces.</p>
+<p>Weak support means a CT value below 70. Brightness alone cannot identify a sheet. A candidate still needs a check in neighbouring sections. When the gate abstains the trace is shown only to explain the failure. No mesh was exported for that window.</p></details>
+<footer>Local file with scan data. Keep it private. See the dataset terms before sharing any derived material.</footer>
+<script id="payload" type="application/json"><!-- NUMERIC_DATA --></script>
+<script>
+'use strict';
+const by=id=>document.getElementById(id);
+const text=by('payload').textContent;
+if(text.trim().startsWith('{')) render(JSON.parse(text));
+else document.body.textContent='Template only. Run the Turnsplice command and open review.html in the new output folder.';
+function render(m){
+const s=m.report,k=s.score;
+const f=s.identity;
+if(f){
+ by('who').textContent='Turn '+(f.last??'?')+' · splice coverage';
+ for(const item of f.coverage){
+  const n=document.createElement('i');
+  n.style.opacity=.4+.6*item/f.columns;
+  n.classList.toggle('thin',item*2<f.columns);
+  by('ribbon').appendChild(n);
+ }
+}else by('coverage').style.display='none';
+const raw=atob(m.pixels),missing=atob(m.unknown);
+const fmt=x=>(100*x).toFixed(2)+'%';
+const col=by('col'),row=by('row'),modes=by('path');
+if(s.comparison&&m.lines.every(l=>l.reference)){
+ const op=document.createElement('option');
+ op.value='reference';op.textContent='Reference t'+s.comparison.turn;
+ modes.appendChild(op);
+}
+by('raw').textContent=fmt(k.input.weak);by('fit').textContent=fmt(k.splice.weak);
+by('votes').textContent=Math.round(s.support.votes*s.support.profiles)+' / '+s.support.profiles;
+by('run').textContent=k.splice.maxRun.toFixed(1)+' vx';
+by('badge').textContent=s.decision==='review'?'Review patch':'Abstained';
+if(s.decision!=='review'){document.body.classList.add('stop');by('why').textContent='No export. '+s.reasons.join(' · ')}
+col.max=m.w-1;col.value=Math.floor(m.w/2);row.max=m.h-1;row.value=Math.floor(m.h/2);
+const tiny=document.createElement('canvas');tiny.width=m.h;tiny.height=m.depthCount;
+let active=-1;
+function section(j){
+ if(active===j)return;active=j;
+ const ctx=tiny.getContext('2d'),im=ctx.createImageData(m.h,m.depthCount);
+ for(let i=0;i<m.h;i++)for(let d=0;d<m.depthCount;d++){
+  const p=(j*m.h+i)*m.depthCount+d,b=((m.depthCount-1-d)*m.h+i)*4;
+  const x=Math.max(0,Math.min(255,(raw.charCodeAt(p)-20)*1.32));
+  const v=missing.charCodeAt(p)?((i+d)%4?8:28):x;
+  im.data[b]=v;im.data[b+1]=v;im.data[b+2]=v;im.data[b+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+}
+function plot(id,trace,highlight,pos,l){
+ const c=by(id),ctx=c.getContext('2d'),W=c.width,H=c.height;
+ const x=i=>(i+.5)*W/m.h,y=d=>H/2-d*H/m.depthCount;
+ ctx.drawImage(tiny,0,0,W,H);
+ const stroke=(ds,color,width,dash=[])=>{
+   ctx.beginPath();let up=true;
+   for(let i=0;i<ds.length;i++){
+    const d=ds[i];if(d===null){up=true;continue}
+    if(up)ctx.moveTo(x(i),y(d));else ctx.lineTo(x(i),y(d));up=false;
+   }
+   ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+ };
+ if(by('donor').checked){stroke(l.donor,'#171811bb',6,[13,9]);stroke(l.donor,'#ffdb8d',3,[13,9])}
+ if(by('show').checked){stroke(trace,'#090d0cbf',8);stroke(trace,highlight,4)}
+ ctx.fillStyle='#fffe';ctx.fillRect(x(pos)-1,0,2,H);
+ if(by('show').checked){ctx.beginPath();ctx.arc(x(pos),y(trace[pos]),8,0,2*Math.PI);ctx.fillStyle=highlight;ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.stroke()}
+}
+const zeros=Array(m.h).fill(0);
+const slice=by('slice'),layer=by('layer'),panel=by('more');
+slice.max=m.slices.length-1;slice.value=Math.floor(m.slices.length/2);
+const gray=(id,w,h,value)=>{
+ const c=by(id),ctx=c.getContext('2d');
+ const buf=document.createElement('canvas');buf.width=w;buf.height=h;
+ const t=buf.getContext('2d'),im=t.createImageData(w,h);
+ for(let i=0;i<w*h;i++){
+   const k=i*4,signal=value(i),v=signal===null?((i%w+Math.floor(i/w))%4?8:28):Math.max(0,Math.min(255,(signal-20)*1.32));
+   im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=255;
+ }
+ t.putImageData(im,0,0);ctx.drawImage(buf,0,0,c.width,c.height);return ctx;
+};
+let prior='';
+function details(){
+ if(!panel.open)return;
+ const key=[modes.value,slice.value,layer.value,by('show').checked].join('-');
+ if(key===prior)return;prior=key;
+ const q=m.slices[Number(slice.value)],buf=atob(q.data),gaps=atob(q.gaps);
+ const name=modes.options[modes.selectedIndex].text;
+ by('sliceOut').textContent='Z '+q.z;
+ by('layerOut').textContent=(Number(layer.value)>0?'+':'')+layer.value+' vx';
+ by('comp').textContent=name+' · XY';by('mapTitle').textContent=name;
+ for(const tag of ['A','B']){
+   const trace=l=>tag==='A'?zeros:l[modes.value],id='xy'+tag;
+   const ctx=gray(id,q.w,q.h,i=>gaps.charCodeAt(i>>3)&(1<<(i&7))?null:buf.charCodeAt(i));
+   const W=by(id).width,H=by(id).height;
+   const dx=W/q.w,dy=H/q.h;
+   const to=p=>[(p[0]-q.x0+.5)*dx,(p[1]-q.y0+.5)*dy];
+   const edge=(a,b)=>{
+     if((a[2]<q.z)===(b[2]<q.z))return null;
+     return to(a.map((x,k)=>x+(b[k]-x)*(q.z-a[2])/(b[2]-a[2])));
+   };
+   function triangle(a,b,c){
+     const u=[edge(a,b),edge(b,c),edge(c,a)].filter(Boolean);
+     if(u.length===2){ctx.moveTo(...u[0]);ctx.lineTo(...u[1])}
+   }
+   if(by('show').checked){
+     ctx.beginPath();
+     let prev;
+     for(const line of m.lines){
+       const d=trace(line),row=line.guide.map((p,i)=>p.map((x,k)=>x+m.axis[k]*d[i]));
+       if(prev)for(let i=1;i<m.h;i++){
+         triangle(prev[i-1],row[i-1],row[i]);triangle(prev[i-1],row[i],prev[i]);
+       }
+       prev=row;
+     }
+     ctx.lineCap='round';ctx.lineWidth=7;ctx.strokeStyle='#020507aa';ctx.stroke();
+     ctx.lineWidth=3.5;ctx.strokeStyle=tag==='A'?'#ffae7a':'#76ffe0';ctx.stroke();
+   }
+   ctx.fillStyle='#111b';ctx.fillRect(16,H-34,20*dx+12,18);
+   ctx.fillStyle='#fff';ctx.fillRect(22,H-27,20*dx,4);
+   gray('map'+tag,m.h,m.w,i=>{
+     const j=Math.floor(i/m.h),d=Math.round(trace(m.lines[j])[i%m.h])+Number(layer.value);
+     if(Math.abs(d)>m.radius)return null;
+     const k=i*m.depthCount+d+m.radius;
+     return missing.charCodeAt(k)?null:raw.charCodeAt(k);
+   });
+ }
+}
+for(const el of [slice,layer])el.addEventListener('input',details);
+panel.addEventListener('toggle',details);
+function paint(){
+ details();
+ const j=Number(col.value),i=Number(row.value),l=m.lines[j],trace=l[modes.value],d=trace[i];
+ if(f){
+  const band=Math.round(i/2);
+  Array.from(by('ribbon').children).forEach((el,k)=>el.classList.toggle('current',k===band));
+  by('counts').textContent=f.coverage[band]+' / '+f.columns+' matched';
+ }
+ section(j);plot('a',zeros,'#ffae7a',i,l);plot('b',trace,'#76ffe0',i,l);
+ by('prev').disabled=j===0;by('next').disabled=j===m.w-1;
+ by('phase').textContent=j%s.config.stride?'interpolated':'optimized';
+ by('colOut').textContent=(m.rect[2]+j/m.subdiv).toFixed(2);by('rowOut').textContent=((s.reverse?m.rect[1]:m.rect[0])+(s.reverse?-i:i)/m.subdiv).toFixed(2);
+ by('depth').textContent='Depth '+(d>=0?'+':'')+d.toFixed(2)+' vx';
+ const tone=t=>{const off=(j*m.h+i)*m.depthCount+m.radius+Math.round(t);return missing.charCodeAt(off)?'unknown':raw.charCodeAt(off)};
+ by('position').textContent='XYZ  '+l.guide[i].map((x,k)=>(x+m.axis[k]*d).toFixed(2)).join('  ·  ')+'     /     CT  '+tone(0)+' → '+tone(d);
+}
+for(const id of ['col','row','path','show','donor'])by(id).addEventListener('input',paint);
+for(const id of ['a','b'])by(id).addEventListener('pointermove',ev=>{
+ const r=ev.currentTarget.getBoundingClientRect();row.value=Math.floor((ev.clientX-r.left)*m.h/r.width);paint();
+});
+by('prev').onclick=()=>{col.stepDown();paint()};by('next').onclick=()=>{col.stepUp();paint()};paint();
+}
+</script>
+</body></html>

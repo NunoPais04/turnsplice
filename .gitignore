@@ -1,0 +1,14 @@
+# Inputs, reports, CT sections and generated surfaces must stay local.
+*
+!/.gitignore
+!/.gitattributes
+!/LICENSE
+!/README.md
+!/METHOD.md
+!/review.html
+!/metrics.csv
+!/inputs.json
+!/evidence.svg
+!/*.mjs
+!/test/
+!/test/*.test.mjs
